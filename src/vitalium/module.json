@@ -1,0 +1,11 @@
+{
+  "id": "vitalium",
+  "name": "Vitalium",
+  "version": "0.1.1",
+  "engine": "0.2.1",
+  "icon": "icon.png",
+  "summary": { "en": "Processor, memory, graphics, battery and the apps that use them", "tr": "İşlemci, bellek, ekran kartı, pil ve onları kullanan uygulamalar" },
+  "commands": ["show", "here", "settings"],
+  "entry": "vitalium.main:Vitalium",
+  "bar": [{ "id": "rings", "qml": "qml/BarRings.qml", "capsule": "right", "order": 20 }]
+}

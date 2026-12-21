@@ -1,0 +1,29 @@
+name: Build
+on:
+  push: { branches: [main], tags: ["v*"] }
+  pull_request:
+permissions: { contents: read }
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { repository: MuratBicici/iumkit, ref: v0.2.0, path: iumkit }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install ./iumkit -e .[dev]
+      - run: ruff check src tests
+      - run: pytest -q tests/test_logic.py
+      - run: pyinstaller --noconfirm packaging/vitalium.spec
+      - name: Installer and portable zip
+        shell: pwsh
+        run: |
+          $version = (Get-Content src/vitalium/module.json | ConvertFrom-Json).version
+          choco install innosetup --no-progress -y
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DVersion=$version" packaging\vitalium.iss
+          if ($LASTEXITCODE) { exit 1 }
+          New-Item dist\Vitalium\portable.txt | Out-Null
+          Compress-Archive dist\Vitalium "dist\Vitalium-$version-portable.zip"
+      - uses: actions/upload-artifact@v4
+        with: { name: Vitalium, path: "dist/Vitalium-*.*", if-no-files-found: error }
