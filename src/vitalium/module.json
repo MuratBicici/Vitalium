@@ -1,8 +1,10 @@
 {
   "id": "vitalium",
   "name": "Vitalium",
-  "version": "0.1.1",
-  "engine": "0.2.1",
+  "version": "0.2.0",
+  "engine": "0.3.0",
+  "update": "MuratBicici/Vitalium",
+  "needs": ["psutil"],
   "icon": "icon.png",
   "summary": { "en": "Processor, memory, graphics, battery and the apps that use them", "tr": "İşlemci, bellek, ekran kartı, pil ve onları kullanan uygulamalar" },
   "commands": ["show", "here", "settings"],

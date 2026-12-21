@@ -20,9 +20,17 @@ Click the tray icon or press Ctrl + Alt + H (can be changed). Esc or a click out
 
 `vitalium --show`, `--here` (next to the pointer, for a button on a bar), `--settings`, `--wait` (start in the background), `--quit`
 
+## Settings and updates
+
+Which rings are on Corium's bar, and whether the graphics card is read on battery. Alone, the settings also hold the shortcut, the language, the look of the ium family (dark or light, the wallpaper's colours or your
+own) and the updates; inside Corium those last two are in Corium's settings.
+
+An installed Vitalium looks once a day on GitHub for a new version and changes over while its window is closed. The settings can turn that into a question, or off.
+It is a plain download: nothing about you or your computer is sent. Run from source, it looks for nothing.
+
 ## Privacy
 
-Vitalium does not use the internet. Settings and small copies of program icons stay in `%LOCALAPPDATA%\ium`.
+Besides looking for updates, Vitalium does not use the internet. Settings and small copies of program icons stay in `%LOCALAPPDATA%\ium`.
 
 ## Known limits
 

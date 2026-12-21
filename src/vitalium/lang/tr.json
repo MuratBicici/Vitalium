@@ -46,5 +46,10 @@
   "part_explorer": "Dosya Gezgini",
   "live_icon": "Canlı simge",
   "live_icon_hint": "Dış halka işlemci, iç halka bellek.",
-  "tray_open": "Aç"
+  "tray_open": "Aç",
+  "rings": "Çubuktaki halkalar",
+  "gpu_settings": "Ekran kartı",
+  "gpu_on_battery": "Pildeyken de oku",
+  "gpu_on_battery_hint": "Okumak kartı uyanık tutar, pil daha çabuk biter.",
+  "tray_settings": "Tepsi simgesi"
 }

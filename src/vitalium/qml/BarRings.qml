@@ -40,11 +40,11 @@ Item {
     Row {
         id: row
         x: 5; height: parent.height; spacing: 5
-        Ring { name: "cpu"; value: pulse.cpu; ink: rings.c.accent }
-        Ring { name: "ram"; value: pulse.ram; ink: rings.c.accent2 }
+        Ring { name: "cpu"; visible: settings.values.ring_cpu || !settings.values.ring_ram && !settings.values.ring_battery; value: pulse.cpu; ink: rings.c.accent }
+        Ring { name: "ram"; visible: settings.values.ring_ram; value: pulse.ram; ink: rings.c.accent2 }
         Ring {
             name: "battery"
-            visible: pulse.battery >= 0
+            visible: settings.values.ring_battery && pulse.battery >= 0
             value: Math.max(0, pulse.battery)
             ink: pulse.battery < 20 && !pulse.plugged ? rings.c.accent2 : rings.c.accent
         }

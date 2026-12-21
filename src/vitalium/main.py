@@ -71,12 +71,13 @@ class Live(QObject):
 
 
 class Vitalium(Module):
-    defaults: ClassVar[dict] = {"shortcut": "ctrl+alt+h", "live_icon": True}
+    defaults: ClassVar[dict] = {"shortcut": "ctrl+alt+h", "live_icon": True, "ring_cpu": True, "ring_ram": True, "ring_battery": True, "gpu_on_battery": False}
 
     def __init__(self, qt, manifest=None, folder=HERE, make=None, host=None) -> None:
         super().__init__(qt, manifest or Manifest.load(HERE / "module.json"), folder, host=host)
         self.monitor = Monitor(self.i18n, make) if make else Monitor(self.i18n)
         self.monitor.closeRequested.connect(self._close)
+        self.monitor.gpu_always = self.settings.get("gpu_on_battery")
         self._pulse = Pulse()
         self.live = Live()
         self._drawn = None
@@ -88,8 +89,14 @@ class Vitalium(Module):
         self._clock.start()
         self.theme.changed.connect(self._beat)
         self.i18n.changed.connect(self._beat)
-        self.settings.changed.connect(lambda key: self._beat() if key == "live_icon" else None)
+        self.settings.changed.connect(self._setting)
         self._beat()
+
+    def _setting(self, key: str) -> None:
+        if key == "live_icon":
+            self._beat()
+        elif key == "gpu_on_battery":
+            self.monitor.gpu_always = self.settings.get(key)
 
     def _beat(self) -> None:
         if self._turn % 15 == 0:

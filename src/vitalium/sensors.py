@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 
 import psutil
+from iumkit.launch import helper_command
 
 from .battery import Battery
 from .processes import Processes
@@ -22,9 +23,7 @@ class GpuReader:
     """
 
     def __init__(self) -> None:
-        here = Path(__file__).with_name("gpureader.py")
-        command = [sys.executable, "--gpu-reader"] if getattr(sys, "frozen", False) else [sys.executable, "-I", str(here)]
-        self._process = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
+        self._process = subprocess.Popen(helper_command(Path(__file__).with_name("gpureader.py")), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
                                          encoding="utf-8", creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         first = self._answer()
         if "error" in first:

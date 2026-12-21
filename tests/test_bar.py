@@ -37,7 +37,7 @@ def test_window_opens_under_a_bar_piece():
 def test_inside_a_host_with_its_rings(tmp_path):
     script = tmp_path / "offscreen.py"
     script.write_text(textwrap.dedent("""
-        import json
+        import json, time
         from pathlib import Path
         import iumkit
         from PySide6.QtCore import Property, QObject, QPointF, Qt, QUrl
@@ -55,6 +55,11 @@ def test_inside_a_host_with_its_rings(tmp_path):
         class Bar(QObject):
             height = Property(int, lambda self: 28, constant=True)
 
+        def events(seconds):
+            end = time.monotonic() + seconds
+            while time.monotonic() < end:
+                app.processEvents()
+
         host, bar = Host(), Bar()
         module = Vitalium(app, host=host)
         opened = []
@@ -71,10 +76,18 @@ def test_inside_a_host_with_its_rings(tmp_path):
         rings.setParentItem(window.contentItem())
         app.processEvents()
         shown = {r.objectName(): r.isVisible() for r in rings.findChildren(QQuickItem) if r.objectName().startswith("ring_")}
+        width = rings.implicitWidth()
+        for key in ("ring_ram", "ring_battery"):
+            module.settings.set(key, False)
+        events(0.1)
+        fewer = {r.objectName(): r.isVisible() for r in rings.findChildren(QQuickItem) if r.objectName().startswith("ring_")}
+        module.settings.set("ring_cpu", False)
+        events(0.1)
+        fewer["last one stays"] = rings.implicitWidth() > 20
         QTest.mouseClick(window, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, rings.mapToScene(QPointF(8, 10)).toPoint())
         app.processEvents()
         print(json.dumps({"tray": module.tray is None, "errors": component.errorString(), "shown": shown, "battery": module.live.battery,
-                          "cpu": module.live.cpu, "width": rings.implicitWidth(), "height": rings.height(), "opened": opened}))
+                          "cpu": module.live.cpu, "width": width, "fewer": fewer, "height": rings.height(), "opened": opened}))
         module.stop()
     """))
     env = {**os.environ, "QT_QPA_PLATFORM": "offscreen", "IUM_HOME": str(tmp_path / "ium")}
@@ -85,4 +98,5 @@ def test_inside_a_host_with_its_rings(tmp_path):
     assert result["shown"]["ring_cpu"] and result["shown"]["ring_ram"]
     assert result["shown"]["ring_battery"] == (result["battery"] >= 0)  # only on a computer with a battery
     assert 0 <= result["cpu"] <= 100 and result["width"] > 40 and result["height"] == 28
+    assert result["fewer"] == {"ring_cpu": True, "ring_ram": False, "ring_battery": False, "last one stays": True}
     assert result["opened"] == ["show"]

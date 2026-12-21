@@ -2,7 +2,7 @@
 
 Inside the window's process nvml.dll held up drawing: closing the window waited up to two seconds for it.
 Only the standard library is used here, so this file runs as it is (python -I gpureader.py) or from the packed program
-(vitalium.exe --gpu-reader). It stops when told to or when its input ends, which is also when the program that started it ends.
+(see iumkit.launch). It stops when told to or when its input ends, which is also when the program that started it ends.
 
 Asked "read", it answers one line of JSON. The first line it writes is {"name": ...} or {"error": ...}.
 """

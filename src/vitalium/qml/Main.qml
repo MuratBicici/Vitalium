@@ -43,7 +43,7 @@ Item {
     Rectangle {
         id: card
         objectName: "card"
-        readonly property real wanted: (root.panel ? options.height : body.height) + 32
+        readonly property real wanted: (root.panel ? options.wanted : body.height) + 32
         width: root.width - 24; height: Math.min(root.height - 24, wanted)
         Behavior on height { enabled: root.arrival === 1; NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
         x: 12; y: root.fromBottom ? root.height - height - 12 + (1 - root.shown) * 30 : 12 - (1 - root.shown) * 30
@@ -246,30 +246,23 @@ Item {
         }
 
         // --- SETTINGS ---
-        Loader {
+        SettingsPage {
             id: options
-            active: root.panel !== "" || opacity > 0
-            x: 16; y: 16; width: parent.width - 32
+            objectName: "settingsPage"
+            x: 16; y: 16; width: parent.width - 32; height: parent.height - 32; settingsCorner: 20
             opacity: root.panel ? 1 : 0; visible: opacity > 0
             Behavior on opacity { NumberAnimation { duration: 200 } }
-            sourceComponent: Column {
-                spacing: 22
-                Item {
-                    width: parent.width; height: 34
-                    Pill { objectName: "backButton"; icon: "back"; implicitHeight: 32; onClicked: { root.panel = ""; root.forceActiveFocus() } }
-                    Label { x: 46; text: root.t.settings; font { pixelSize: 21; weight: Font.Bold } }
-                }
-                Column {
-                    width: parent.width; spacing: 6
-                    visible: !system.hosted  // inside a host there is no tray icon of Vitalium's own
-                    Item {
-                        width: parent.width; height: 26
-                        Label { anchors.verticalCenter: parent.verticalCenter; text: root.t.live_icon }
-                        Switch { objectName: "liveIcon"; anchors.right: parent.right; on: settings.values.live_icon; onToggled: on => settings.write("live_icon", on) }
-                    }
-                    Label { dim: true; width: parent.width; wrapMode: Text.Wrap; text: root.t.live_icon_hint }
-                }
-                GeneralSettings { width: parent.width }
+            onBack: { root.panel = ""; root.forceActiveFocus() }
+            SettingsGroup {
+                title: system.hosted ? root.t.rings : root.t.tray_settings
+                SettingSwitch { key: "live_icon"; visible: !system.hosted; text: root.t.live_icon; hint: root.t.live_icon_hint }  // inside a host there is no tray icon of Vitalium's own
+                SettingSwitch { key: "ring_cpu"; visible: system.hosted; text: root.t.cpu }
+                SettingSwitch { key: "ring_ram"; visible: system.hosted; text: root.t.ram }
+                SettingSwitch { key: "ring_battery"; visible: system.hosted; text: root.t.battery }
+            }
+            SettingsGroup {
+                title: root.t.gpu_settings
+                SettingSwitch { key: "gpu_on_battery"; text: root.t.gpu_on_battery; hint: root.t.gpu_on_battery_hint }
             }
         }
     }

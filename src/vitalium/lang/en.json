@@ -46,5 +46,10 @@
   "part_explorer": "File Explorer",
   "live_icon": "Live tray icon",
   "live_icon_hint": "The outer ring is the processor, the inner one the memory.",
-  "tray_open": "Open"
+  "tray_open": "Open",
+  "rings": "Rings on the bar",
+  "gpu_settings": "Graphics card",
+  "gpu_on_battery": "Read it on battery too",
+  "gpu_on_battery_hint": "Reading keeps the card awake, the battery lasts less.",
+  "tray_settings": "Tray icon"
 }

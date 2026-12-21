@@ -85,6 +85,7 @@ class Monitor(QObject):
         self._notes: dict[str, dict] = {}
         self._force: dict[str, float] = {}  # program that may be asking to save -> until when it can be forced
         self._by_ram = self._held = False
+        self.gpu_always = False  # the user wants the graphics card read on battery too
         self.wake_gpu = False  # on battery the graphics card is left asleep unless asked for
         self._again = False
         self._quit = False
@@ -136,7 +137,7 @@ class Monitor(QObject):
                 # VPNs and virtual adapters count the same traffic again, so only the busiest one is taken
                 down, up = max(((max(0, g - net[k][0]) / seconds, max(0, y - net[k][1]) / seconds) for k, (g, y) in new_net.items() if k in net), key=sum, default=(0, 0))
                 battery = attempt("battery", s.battery, None)
-                asleep = bool(battery) and battery["state"] == "on_battery" and not self.wake_gpu
+                asleep = bool(battery) and battery["state"] == "on_battery" and not self.wake_gpu and not self.gpu_always
                 if asleep:
                     attempt("graphics card", s.stop, None)
                 waiting = not asleep and not self.wake_gpu and now - opened < self.gpu_after and attempt("graphics card", s.gpu_waits, False)
