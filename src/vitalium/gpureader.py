@@ -15,7 +15,7 @@ import json
 import sys
 from ctypes import wintypes as w
 
-SOFTWARE, DISCRETE = 4, 16  # bits of D3DKMT_ADAPTERTYPE
+DRAWS, SOFTWARE, DISCRETE = 1, 4, 16  # bits of D3DKMT_ADAPTERTYPE
 OWN_MEMORY = 2**30          # a card with less memory of its own than this works in the computer's memory
 
 
@@ -72,7 +72,7 @@ def cards() -> list[dict]:
     out = []
     for adapter in room[: found.count]:
         kind, sizes, names = w.UINT(), (ctypes.c_ulonglong * 3)(), (w.WCHAR * (260 * 4))()
-        if not _ask(gdi, adapter.handle, 15, kind) and not kind.value & SOFTWARE and not _ask(gdi, adapter.handle, 3, sizes):
+        if not _ask(gdi, adapter.handle, 15, kind) and kind.value & (DRAWS | SOFTWARE) == DRAWS and not _ask(gdi, adapter.handle, 3, sizes):  # a virtual computer's screen may only show
             _ask(gdi, adapter.handle, 8, names)
             out.append({"handle": adapter.handle, "luid": f"luid_0x{adapter.high & 0xFFFFFFFF:08X}_0x{adapter.low:08X}", "name": short(names[:260].split("\0")[0]),
                         "discrete": bool(kind.value & DISCRETE) or sizes[0] >= OWN_MEMORY, "own": sizes[0], "shared": sizes[2]})
@@ -96,6 +96,12 @@ def short(name: str) -> str:
     for part in ("(R)", "(TM)", "(tm)", "AMD ", "NVIDIA ", "GeForce "):
         name = name.replace(part, "")
     return " ".join(name.split())
+
+
+def counted(found: list[dict], rows: list[tuple[str, float]]) -> list[dict]:
+    """Only the cards Windows keeps numbers about. Asking for any other one would fail every time."""
+    names = [name.lower() for name, _value in rows]
+    return [card for card in found if card["name"] and any(card["luid"].lower() in name for name in names)]
 
 
 def choose(found: list[dict]) -> dict | None:
@@ -135,14 +141,6 @@ class AnyCard:
 
     def __init__(self) -> None:
         self._gdi, self._pdh = ctypes.WinDLL("gdi32"), ctypes.WinDLL("pdh")
-        found = cards()
-        self._card = choose(found)
-        for card in found:
-            if card is not self._card:
-                _let_go(self._gdi, card["handle"])
-        if self._card is None:
-            raise OSError("no graphics card")
-        self.name = self._card["name"]
         P, D = ctypes.c_void_p, ctypes.POINTER(w.DWORD)
         for name, takes in (("OpenQueryW", [w.LPCWSTR, ctypes.c_size_t, ctypes.POINTER(P)]), ("AddEnglishCounterW", [P, w.LPCWSTR, ctypes.c_size_t, ctypes.POINTER(P)]),
                             ("CollectQueryData", [P]), ("GetFormattedCounterArrayW", [P, w.DWORD, D, D, P]), ("CloseQuery", [P])):
@@ -151,10 +149,20 @@ class AnyCard:
         self._query = P()
         if self._pdh.PdhOpenQueryW(None, 0, ctypes.byref(self._query)):
             raise OSError("Windows' counters did not open")
-        self._own = self._card["own"] >= OWN_MEMORY
+        dedicated, shared = self._count(r"\GPU Adapter Memory(*)\Dedicated Usage"), self._count(r"\GPU Adapter Memory(*)\Shared Usage")
         self._load = self._count(r"\GPU Engine(*)\Utilization Percentage")
-        self._memory = self._count(r"\GPU Adapter Memory(*)\Dedicated Usage" if self._own else r"\GPU Adapter Memory(*)\Shared Usage")
         self._pdh.PdhCollectQueryData(self._query)  # a load is the difference between two looks
+        found = cards()
+        self._card = choose(counted(found, self._rows(dedicated)))
+        for card in found:
+            if card is not self._card:
+                _let_go(self._gdi, card["handle"])
+        if self._card is None:
+            self._pdh.PdhCloseQuery(self._query)
+            raise OSError("no graphics card that Windows counts")
+        self.name = self._card["name"]
+        self._own = self._card["own"] >= OWN_MEMORY
+        self._memory = dedicated if self._own else shared
 
     def _count(self, path: str):
         counter = ctypes.c_void_p()

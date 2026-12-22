@@ -210,6 +210,9 @@ def test_which_card_and_how_busy():
     inside = {"name": "Intel Graphics", "discrete": False, "own": 128 * 2**20}
     beside = {"name": "Radeon RX 7800 XT", "discrete": True, "own": 16 * 2**30}
     assert g.choose([inside, beside]) is beside and g.choose([inside]) is inside and g.choose([]) is None
+    screen = {"name": "", "luid": "luid_0x0_0x11"}  # a virtual computer has one that only shows
+    known = [{"name": "Radeon", "luid": "luid_0x0_0xAB"}, screen, {"name": "Arc", "luid": "luid_0x0_0xCD"}]
+    assert [c["name"] for c in g.counted(known, [("luid_0x0_0xab_phys_0", 0.0), ("luid_0x0_0x11_phys_0", 0.0)])] == ["Radeon"] and g.counted([screen], []) == []
     assert g.short("Intel(R) Arc(TM) Graphics") == "Intel Arc Graphics" and g.short("AMD Radeon(TM) 780M") == "Radeon 780M" and g.short("NVIDIA GeForce RTX 5070") == "RTX 5070"
     rows = [("pid_1_luid_0x0_0xAB_phys_0_eng_0_engtype_3D", 30.0), ("pid_2_luid_0x0_0xAB_phys_0_eng_0_engtype_3D", 25.0),
             ("pid_1_luid_0x0_0xAB_phys_0_eng_5_engtype_VideoDecode", 40.0), ("pid_9_luid_0x0_0xCD_phys_0_eng_0_engtype_3D", 99.0)]
