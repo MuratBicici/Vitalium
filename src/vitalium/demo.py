@@ -30,6 +30,10 @@ class Demo:
 
     def gpu_waits(self): return False
 
+    def gpu_can_sleep(self): return True
+
+    def gpu_ready(self): return True
+
     def gpu(self):
         self.log.append("gpu")
         return {"name": "RTX 5070 Ti Laptop GPU", "load": (self.turn * 13) % 90, "used": 5.2 * 2**30, "total": 12 * 2**30, "heat": 58, "watts": 41.6}

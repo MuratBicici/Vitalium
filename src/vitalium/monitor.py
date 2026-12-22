@@ -137,10 +137,11 @@ class Monitor(QObject):
                 # VPNs and virtual adapters count the same traffic again, so only the busiest one is taken
                 down, up = max(((max(0, g - net[k][0]) / seconds, max(0, y - net[k][1]) / seconds) for k, (g, y) in new_net.items() if k in net), key=sum, default=(0, 0))
                 battery = attempt("battery", s.battery, None)
-                asleep = bool(battery) and battery["state"] == "on_battery" and not self.wake_gpu and not self.gpu_always
+                asleep = bool(battery) and battery["state"] == "on_battery" and not self.wake_gpu and not self.gpu_always and attempt("graphics card", s.gpu_can_sleep, True)
                 if asleep:
                     attempt("graphics card", s.stop, None)
-                waiting = not asleep and not self.wake_gpu and now - opened < self.gpu_after and attempt("graphics card", s.gpu_waits, False)
+                early = not self.wake_gpu and now - opened < self.gpu_after and attempt("graphics card", s.gpu_waits, False)
+                waiting = not asleep and (early or not attempt("graphics card", s.gpu_ready, True))
                 values = {"cores": [round(c) for c in cores], "cpu": sum(cores) / len(cores), "used": used, "total": total, "battery": battery, "gpuAsleep": asleep,
                           "gpuWaiting": waiting, "gpuName": s.gpu_name, "gpu": None if asleep or waiting else attempt("graphics card", s.gpu, None), "down": down, "up": up, "read": max(0, new_disk[0] - disk[0]) / seconds,
                           "write": max(0, new_disk[1] - disk[1]) / seconds, "uptime": int(time.time() - started), "first": first}

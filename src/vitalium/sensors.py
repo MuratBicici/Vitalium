@@ -4,12 +4,14 @@ import json
 import logging
 import subprocess
 import sys
+import threading
 from pathlib import Path
 
 import psutil
 from iumkit.launch import helper_command
 
 from .battery import Battery
+from .gpureader import can_sleep
 from .processes import Processes
 
 log = logging.getLogger("vitalium.sensors")
@@ -53,6 +55,38 @@ class GpuReader:
             self._process.kill()
 
 
+class _Starting:
+    """Starts the reader on a thread of its own: a sleeping card takes seconds to wake, and the other numbers go on meanwhile."""
+
+    def __init__(self, make) -> None:
+        self.reader = None
+        self._make, self._lock, self._left = make, threading.Lock(), False
+        self._thread = threading.Thread(target=self._run, daemon=True, name="Vitalium graphics card")
+        self._thread.start()
+
+    def _run(self) -> None:
+        try:
+            reader = self._make()
+        except (OSError, ValueError) as error:
+            log.info("No graphics card to read: %s", error)
+            return
+        with self._lock:
+            if not self._left:
+                self.reader = reader
+                return
+        reader.close()
+
+    def done(self) -> bool:
+        return not self._thread.is_alive()
+
+    def leave(self) -> None:
+        """Not wanted any more: closed as soon as it is there."""
+        with self._lock:
+            self._left, reader = True, self.reader
+        if reader is not None:
+            reader.close()
+
+
 class Sensors:
     """Windows. Everything but `pulse` is called from the measuring thread."""
 
@@ -60,17 +94,43 @@ class Sensors:
         self.cores = psutil.cpu_count() or 1
         self.processes, self._battery = Processes(), Battery()
         self._gpu: GpuReader | None = None
+        self._starting: _Starting | None = None
         self._no_gpu = False
+        self._can_sleep: bool | None = None
         self.gpu_name = ""  # known after the first reading
 
     def gpu_waits(self) -> bool:
         """Reading the card now would first have to start its reader (see GpuReader)."""
         return self._gpu is None and not self._no_gpu
 
+    def gpu_ready(self) -> bool:
+        """Starts the card's reader when it does not run. False until it answers; True as well when there is no card to read."""
+        if not self.gpu_waits():
+            return True
+        if self._starting is None:
+            self._starting = _Starting(GpuReader)
+        if not self._starting.done():
+            return False
+        self._gpu, self._starting = self._starting.reader, None
+        if self._gpu is None:
+            self._no_gpu = True
+        else:
+            self.gpu_name = self._gpu.name
+        return True
+
+    def gpu_can_sleep(self) -> bool:
+        """Whether reading the card keeps something awake that would sleep on battery."""
+        if self._can_sleep is None:
+            self._can_sleep = can_sleep()
+        return self._can_sleep
+
     def start(self) -> None:
         psutil.cpu_percent(percpu=True)
 
     def stop(self) -> None:
+        if self._starting is not None:
+            self._starting.leave()
+            self._starting = None
         if self._gpu is not None:
             self._gpu.close()
             self._gpu = None
@@ -84,15 +144,7 @@ class Sensors:
 
     def gpu(self) -> dict | None:
         if self._gpu is None:
-            if self._no_gpu:
-                return None
-            try:
-                self._gpu = GpuReader()
-                self.gpu_name = self._gpu.name
-            except (OSError, ValueError) as error:
-                self._no_gpu = True
-                log.info("No graphics card to read: %s", error)
-                return None
+            return None
         try:
             return self._gpu.read()
         except (OSError, ValueError):

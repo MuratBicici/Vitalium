@@ -140,7 +140,7 @@ def test_settings_and_languages(app):
     assert app.module.window.root().property("panel") == "settings"
     plain = app.module._plain.cacheKey()
     wait(300)
-    app.click("liveIcon")
+    app.click("switch live_icon")
     assert app.module.settings.get("live_icon") is False and app.module.tray.icon().cacheKey() == plain
     app.module.settings.set("language", "tr")
     assert app.now["cpuText"].startswith("%") and app.now["battery"]["state"].endswith("kaldı") and "İşlemci" in app.module.tray.toolTip()

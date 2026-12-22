@@ -158,7 +158,7 @@ Item {
                     Item {
                         anchors.fill: parent; visible: !root.n.gpuAsleep
                         Graph { anchors { right: parent.right; bottom: parent.bottom; top: parent.top; topMargin: 34 } width: parent.width * 0.5; points: root.n.gpuG; color: root.c.accent; opacity: 0.8; count: root.n.count; running: root.active }
-                        Small { x: 15; y: 11; width: parent.width - heat.width - 40; elide: Text.ElideRight; text: root.t.gpu + "  ·  " + graphics.g.name }
+                        Small { x: 15; y: 11; width: parent.width - heat.width - 40; elide: Text.ElideRight; text: root.t.gpu + (graphics.g.name ? "  ·  " + graphics.g.name : "") }
                         Small { id: heat; anchors { right: parent.right; rightMargin: 15 } y: 11; text: graphics.g.heat; color: graphics.g.hot ? root.c.accent2 : root.c.text }
                         Big { x: 15; y: 28; text: graphics.g.load; color: root.c.accent }
                         Small { x: 92; y: 41; text: graphics.g.memoryText; font.pixelSize: 11 }

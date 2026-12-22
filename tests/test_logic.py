@@ -3,6 +3,7 @@ import json
 import os
 import re
 import struct
+import sys
 from pathlib import Path
 
 import pytest
@@ -191,7 +192,7 @@ def test_graphics_card_is_read_in_a_process_of_its_own():
     try:
         reader = GpuReader()
     except OSError as error:
-        pytest.skip(f"no NVIDIA graphics card here: {error}")
+        pytest.skip(f"no graphics card here: {error}")
     helper = psutil.Process(reader._process.pid)
     try:
         assert reader.name
@@ -201,3 +202,104 @@ def test_graphics_card_is_read_in_a_process_of_its_own():
     finally:
         reader.close()
     assert not helper.is_running() or helper.status() == psutil.STATUS_ZOMBIE  # stopped when its input ended
+
+
+def test_which_card_and_how_busy():
+    from vitalium import gpureader as g
+
+    inside = {"name": "Intel Graphics", "discrete": False, "own": 128 * 2**20}
+    beside = {"name": "Radeon RX 7800 XT", "discrete": True, "own": 16 * 2**30}
+    assert g.choose([inside, beside]) is beside and g.choose([inside]) is inside and g.choose([]) is None
+    assert g.short("Intel(R) Arc(TM) Graphics") == "Intel Arc Graphics" and g.short("AMD Radeon(TM) 780M") == "Radeon 780M" and g.short("NVIDIA GeForce RTX 5070") == "RTX 5070"
+    rows = [("pid_1_luid_0x0_0xAB_phys_0_eng_0_engtype_3D", 30.0), ("pid_2_luid_0x0_0xAB_phys_0_eng_0_engtype_3D", 25.0),
+            ("pid_1_luid_0x0_0xAB_phys_0_eng_5_engtype_VideoDecode", 40.0), ("pid_9_luid_0x0_0xCD_phys_0_eng_0_engtype_3D", 99.0)]
+    assert g.busiest(rows, "luid_0x0_0xab") == 55.0  # the programs of one engine together, not the engines
+    assert g.busiest(rows + rows[:2] * 2, "luid_0x0_0xAB") == 100.0 and g.busiest([], "luid_0x0_0xAB") == 0.0
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows' own numbers")
+def test_any_makers_card_is_read_from_windows():
+    import time
+
+    from vitalium.gpureader import AnyCard, can_sleep
+
+    try:
+        card = AnyCard()
+    except OSError as error:
+        pytest.skip(f"no graphics card here: {error}")
+    try:
+        time.sleep(0.3)
+        now = card.read()
+        assert now["name"] == card.name and 0 <= now["load"] <= 100 and 0 <= now["used"] and now["total"] > 0 and now["watts"] is None
+        assert now["heat"] is None or 0 < now["heat"] < 120
+    finally:
+        card.close()
+    assert can_sleep() in (True, False)
+
+
+def test_the_processors_own_graphics_are_read_on_battery(tmp_path, monkeypatch):
+    import time
+
+    from iumkit.i18n import I18n
+    from PySide6.QtCore import QCoreApplication
+
+    from vitalium.demo import Demo
+    from vitalium.main import HERE
+    from vitalium.monitor import Monitor
+
+    monkeypatch.setenv("IUM_HOME", str(tmp_path))
+    app = QCoreApplication.instance() or QCoreApplication([])
+    for sleeps in (True, False):
+        card = Demo()  # on battery
+        card.gpu_can_sleep = lambda sleeps=sleeps: sleeps
+        monitor = Monitor(I18n(HERE / "lang"), make=lambda card=card: card)
+        monitor._icons.get = lambda exe: ""
+        try:
+            monitor.run(True)
+            end = time.monotonic() + 5
+            while time.monotonic() < end and not monitor._now()["ready"]:
+                app.processEvents()
+                time.sleep(0.01)
+            assert monitor._now()["gpuAsleep"] is sleeps and ("gpu" in card.log) is not sleeps
+        finally:
+            monitor.stop()
+
+
+def test_a_card_that_wakes_slowly_holds_nothing_up(monkeypatch):
+    import time
+
+    from vitalium import sensors
+
+    class Slow:
+        name, closed = "RTX", 0
+
+        def __init__(self):
+            time.sleep(0.4)
+
+        def read(self):
+            return {"load": 7}
+
+        def close(self):
+            Slow.closed += 1
+
+    monkeypatch.setattr(sensors, "GpuReader", Slow)
+    s = sensors.Sensors()
+    started = time.monotonic()
+    assert not s.gpu_ready() and not s.gpu_ready() and s.gpu() is None
+    assert time.monotonic() - started < 0.2
+    time.sleep(0.6)
+    assert s.gpu_ready() and s.gpu() == {"load": 7} and s.gpu_name == "RTX"
+    s.stop()
+    assert Slow.closed == 1 and s.gpu_waits()
+    s.gpu_ready()
+    s.stop()  # closed again while the card is still waking: its reader goes as soon as it is there
+    time.sleep(0.6)
+    assert Slow.closed == 2 and s.gpu_waits()
+
+    def none():
+        raise OSError("no graphics card")
+
+    monkeypatch.setattr(sensors, "GpuReader", none)
+    s.gpu_ready()
+    time.sleep(0.2)
+    assert s.gpu_ready() and s.gpu() is None and not s.gpu_waits()

@@ -2,7 +2,7 @@
   "id": "vitalium",
   "name": "Vitalium",
   "version": "0.2.0",
-  "engine": "0.3.0",
+  "engine": "0.3.3",
   "update": "MuratBicici/Vitalium",
   "needs": ["psutil"],
   "icon": "icon.png",
