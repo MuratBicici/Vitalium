@@ -44,18 +44,19 @@ Item {
         id: card
         objectName: "card"
         readonly property real wanted: (root.panel ? options.wanted : body.height) + 32
-        width: root.width - 24; height: Math.min(root.height - 24, wanted)
+        width: root.width - 24; height: Math.min(root.height - 20, wanted)
         Behavior on height { enabled: root.arrival === 1; NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
-        x: 12; y: root.fromBottom ? root.height - height - 12 + (1 - root.shown) * 30 : 12 - (1 - root.shown) * 30
+        x: 12; y: root.fromBottom ? root.height - height - 8 + (1 - root.shown) * 30 : 8 - (1 - root.shown) * 30
         opacity: Math.min(1, root.shown * 1.4); scale: 0.93 + 0.07 * root.shown; transformOrigin: root.fromBottom ? Item.Bottom : Item.Top
         radius: 26; border { width: 1; color: root.c.border }
         gradient: Gradient {
-            GradientStop { position: 0; color: Qt.tint(root.c.base, root.faded(root.c.accent, 0.12)) }
+            GradientStop { position: 0; color: Qt.tint(root.c.base, root.faded(root.c.accent, theme.light ? 0.035 : 0.12)) }
             GradientStop { position: 0.5; color: root.c.base }
         }
         MouseArea { anchors.fill: parent; onClicked: root.forceActiveFocus() }
 
         // --- NUMBERS ---
+        Edges { flick: scroll }
         Flickable {
             id: scroll
             anchors { fill: parent; margins: 16 }
@@ -68,9 +69,9 @@ Item {
 
                 Item {
                     width: parent.width; height: 34; opacity: 1 - root.late(0)
-                    Label { x: 4; text: root.t.title; font { pixelSize: 21; weight: Font.Bold } }
+                    Label { x: 4; anchors.verticalCenter: parent.verticalCenter; text: root.t.title; font { pixelSize: 21; weight: Font.Bold } }
                     Small { anchors { right: gear.left; rightMargin: 12; verticalCenter: parent.verticalCenter } text: root.n.uptime }
-                    Pill { id: gear; objectName: "settingsButton"; icon: "settings"; implicitHeight: 32; anchors.right: parent.right; onClicked: root.panel = "settings" }
+                    Pill { id: gear; objectName: "settingsButton"; icon: "settings"; implicitHeight: 32; anchors { right: parent.right; verticalCenter: parent.verticalCenter } onClicked: root.panel = "settings" }
                 }
 
                 Row {
@@ -86,7 +87,7 @@ Item {
                             Small { x: 15; y: 11; text: root.t[main.modelData] }
                             Small { anchors { right: parent.right; rightMargin: 15 } y: 11; visible: main.index === 1; text: root.n.ramOf; font.pixelSize: 11 }
                             Big { x: 15; y: 26; text: root.n[main.modelData + "Text"]; color: main.ink }
-                            Graph { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: 52; points: root.n[main.modelData + "G"]; color: main.ink; count: root.n.count; running: root.active }
+                            Graph { box: main; anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: 52; points: root.n[main.modelData + "G"]; color: main.ink; count: root.n.count; running: root.active }
                         }
                     }
                 }
@@ -97,7 +98,7 @@ Item {
                     readonly property var b: root.n.battery || ({ percent: 0, percentText: "", state: "", watts: "", health: 0, healthText: "", capacity: "", cycles: "", charging: false, plugged: false, low: false })
                     readonly property color ink: b.low ? root.c.accent2 : root.c.accent
                     visible: !!root.n.battery; turn: 1.3; width: body.width; height: b.health ? 124 : 84
-                    Graph { anchors { right: parent.right; top: parent.top; topMargin: 34 } width: parent.width * 0.42; height: 44; visible: pack.b.watts !== ""; opacity: 0.8; peak: 0; points: root.n.wattsG; color: root.c.accent2; count: root.n.count; running: root.active }
+                    Graph { box: pack; anchors { right: parent.right; top: parent.top; topMargin: 34 } width: parent.width * 0.42; height: 44; visible: pack.b.watts !== ""; opacity: 0.8; peak: 0; points: root.n.wattsG; color: root.c.accent2; count: root.n.count; running: root.active }
                     Small { x: 15; y: 11; text: root.t.battery + "  ·  " + pack.b.state }
                     Small { anchors { right: parent.right; rightMargin: 15 } y: 11; visible: pack.b.watts !== ""; text: (pack.b.charging ? root.t.charge_power : root.t.draw) + "  " + pack.b.watts; color: root.c.text }
                     // The battery fills up from the left
@@ -157,7 +158,7 @@ Item {
                     Behavior on height { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
                     Item {
                         anchors.fill: parent; visible: !root.n.gpuAsleep
-                        Graph { anchors { right: parent.right; bottom: parent.bottom; top: parent.top; topMargin: 34 } width: parent.width * 0.5; points: root.n.gpuG; color: root.c.accent; opacity: 0.8; count: root.n.count; running: root.active }
+                        Graph { box: graphics; anchors { right: parent.right; bottom: parent.bottom; top: parent.top; topMargin: 34 } width: parent.width * 0.5; points: root.n.gpuG; color: root.c.accent; opacity: 0.8; count: root.n.count; running: root.active }
                         Small { x: 15; y: 11; width: parent.width - heat.width - 40; elide: Text.ElideRight; text: root.t.gpu + (graphics.g.name ? "  ·  " + graphics.g.name : "") }
                         Small { id: heat; anchors { right: parent.right; rightMargin: 15 } y: 11; text: graphics.g.heat; color: graphics.g.hot ? root.c.accent2 : root.c.text }
                         Big { x: 15; y: 28; text: graphics.g.load; color: root.c.accent }
@@ -197,8 +198,9 @@ Item {
                         Small { x: 15; anchors { bottom: parent.bottom; bottomMargin: 9 } width: parent.width - 30; elide: Text.ElideRight; visible: root.n.read !== ""; text: root.t.read + " " + root.n.read + "   " + root.t.write + " " + root.n.write; font.pixelSize: 10 }
                     }
                     Box {
+                        id: net
                         turn: 3.3; width: (body.width - 8) / 2; height: disk.height
-                        Graph { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: 40; points: root.n.netG; color: root.c.accent2; peak: 0; opacity: 0.75; count: root.n.count; running: root.active }
+                        Graph { box: net; anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: 40; points: root.n.netG; color: root.c.accent2; peak: 0; opacity: 0.75; count: root.n.count; running: root.active }
                         Small { x: 15; y: 11; text: root.t.network }
                         Icon { x: 14; y: 31; name: "down"; size: 15; color: root.c.accent2 }
                         Label { x: 35; y: 29; text: root.n.down }
@@ -240,7 +242,7 @@ Item {
                     add: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 220 } }
                     remove: Transition { NumberAnimation { properties: "opacity,scale"; to: 0; duration: 200; easing.type: Easing.InCubic } }
                     displaced: Transition { NumberAnimation { property: "y"; duration: 320; easing.type: Easing.OutCubic } NumberAnimation { properties: "opacity,scale"; to: 1; duration: 160 } }
-                    move: Transition { NumberAnimation { property: "y"; duration: 320; easing.type: Easing.OutCubic } }
+                    move: Transition { NumberAnimation { property: "y"; duration: 320; easing.type: Easing.OutCubic } NumberAnimation { properties: "opacity,scale"; to: 1; duration: 160 } }
                 }
             }
         }

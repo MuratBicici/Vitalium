@@ -22,8 +22,8 @@ Rectangle {
         Behavior on width { NumberAnimation { duration: 500; easing.type: Easing.OutCubic } }
     }
     Rectangle { height: parent.height; radius: 14; width: Math.max(28, parent.width * row.fill); opacity: Math.min(1, row.fill * 6); color: row.c.accent2 }
-    Image { id: icon; x: 12; anchors.verticalCenter: parent.verticalCenter; width: 22; height: 22; source: row.model.icon; mipmap: true; opacity: row.model.busy ? 0.4 : 1 }
-    Icon { anchors.centerIn: icon; visible: icon.status !== Image.Ready; name: "app"; size: 19; color: row.c.muted }
+    Crisp { id: icon; x: 12; anchors.verticalCenter: parent.verticalCenter; size: 22; source: row.model.icon; opacity: row.model.busy ? 0.4 : 1 }
+    Icon { anchors.centerIn: icon; visible: !icon.painted; name: "app"; size: 19; color: row.c.muted }
     Column {
         anchors.verticalCenter: parent.verticalCenter
         x: 46; width: (row.wide ? row.width - 14 : numbers.x - 8) - x

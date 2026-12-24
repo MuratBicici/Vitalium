@@ -29,10 +29,9 @@ Item {
         objectName: "ring_" + name
         width: 18
         height: rings.height
-        Image {
-            width: 18; height: 18
+        Crisp {
+            size: 18
             anchors.verticalCenter: parent.verticalCenter
-            sourceSize: Qt.size(Math.ceil(18 * Screen.devicePixelRatio), Math.ceil(18 * Screen.devicePixelRatio))
             source: rings.ring(Math.round(parent.value / 2) * 2, parent.ink)  // steps of 2 %: drawn less often
         }
     }

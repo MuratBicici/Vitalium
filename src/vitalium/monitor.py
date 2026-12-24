@@ -205,7 +205,7 @@ class Monitor(QObject):
         whole = lambda v: self._i18n.text("percent", value=round(v))
         gpu, battery, ram = raw["gpu"], raw["battery"], raw["used"] / raw["total"] * 100
         if not gpu and raw.get("gpuWaiting"):  # its place is kept, the numbers come a moment later
-            gpu = {"name": raw["gpuName"], "load": "", "memory": 0, "memoryText": "", "hot": False, "heat": ""}
+            gpu = {"name": raw["gpuName"], "load": "–", "memory": 0, "memoryText": "", "hot": False, "heat": ""}
         elif gpu:
             gpu = {"name": gpu["name"], "load": whole(gpu["load"]), "memory": gpu["used"] / gpu["total"] * 100 if gpu["total"] else 0,
                    "memoryText": self._of(gpu["used"], gpu["total"]) if gpu["total"] else "", "hot": (gpu["heat"] or 0) >= 80,

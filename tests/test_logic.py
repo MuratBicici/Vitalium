@@ -161,9 +161,9 @@ def test_graphics_card_reader_is_kept_and_started_late(tmp_path, monkeypatch):
         monitor.run(True)
         assert until(lambda: monitor._now()["ready"])
         now = monitor._now()  # first numbers: the card keeps its place, without numbers yet
-        assert "gpu" not in card.log and now["gpu"]["load"] == "" and now["gpu"]["name"] == ""
+        assert "gpu" not in card.log and now["gpu"]["load"] == "–" and now["gpu"]["name"] == ""
         assert until(lambda: "gpu" in card.log) and time.monotonic() - opened >= 0.6
-        assert until(lambda: monitor._now()["gpu"]["load"] != "")
+        assert until(lambda: monitor._now()["gpu"]["load"] != "–")
         monitor.run(False)
         time.sleep(0.4)
         assert "stop" not in card.log  # kept for a while
