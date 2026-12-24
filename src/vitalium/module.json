@@ -1,7 +1,7 @@
 {
   "id": "vitalium",
   "name": "Vitalium",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "engine": "0.3.4",
   "update": "MuratBicici/Vitalium",
   "needs": ["psutil"],
