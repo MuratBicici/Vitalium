@@ -1,4 +1,4 @@
 {
-  "en": "Removing or updating it on its own waits until it has really closed, so nothing of it stays behind.",
-  "tr": "Tek başına kurulu olan kaldırılırken ve güncellenirken gerçekten kapanması bekleniyor, geride dosya kalmıyor."
+  "en": "The settings button is a gear. On its own it starts together with the sign-in.",
+  "tr": "Ayarlar düğmesi artık bir çark. Tek başına kuruluysa Windows'a girişle birlikte açılıyor."
 }
